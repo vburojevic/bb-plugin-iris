@@ -56,7 +56,9 @@ const RUNS = Math.max(1, Number(args.includes("--runs") ? args[args.indexOf("--r
  * holding only a copy of the login (no CLAUDE.md, settings, hooks, plugins or memory), run in this
  * repo as with --bare (it has no CLAUDE.md or .claude of its own). Inside a bb thread whose provider
  * the host manages, the host's variables would point it elsewhere ("Not logged in"), so they are
- * dropped. Without a login file it falls back to --bare, which needs an API key.
+ * dropped. Without a login file (macOS keeps the login in the Keychain) it runs with --safe-mode on
+ * the normal login: CLAUDE.md, skills, plugins, hooks and settings stay off, as with --bare, but auth
+ * still works. --bare would need an API key there.
  */
 const LOGIN = path.join(os.homedir(), ".claude", ".credentials.json");
 let isolated: { config: string } | null | undefined;
@@ -105,7 +107,7 @@ function claude(prompt: string, system: string, timeoutMs = 300_000, tools: { lo
     // Built-in tools off; the agent gets only Iris's own tools, the judge none.
     const iris = tools ? ["--mcp-config", mcpConfig(tools.log, tools.fixtures), "--allowedTools", IRIS_TOOLS] : [];
     const iso = POOLED ? null : isolation();
-    const child = spawn("claude", ["-p", ...(iso ? [] : ["--bare"]), "--strict-mcp-config", ...iris, "--model", MODEL, "--append-system-prompt-file", sysFile, "--tools", "", "--output-format", "json", "--no-session-persistence"], { stdio: ["pipe", "pipe", "pipe"], env: evalEnv() });
+    const child = spawn("claude", ["-p", ...(iso ? [] : POOLED ? ["--bare"] : ["--safe-mode"]), "--strict-mcp-config", ...iris, "--model", MODEL, "--append-system-prompt-file", sysFile, "--tools", "", "--output-format", "json", "--no-session-persistence"], { stdio: ["pipe", "pipe", "pipe"], env: evalEnv() });
     child.on("error", (e) => {
       fs.rmSync(dir, { recursive: true, force: true });
       reject(e);

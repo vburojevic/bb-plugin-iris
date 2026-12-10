@@ -58,9 +58,10 @@ const RUNS = Math.max(1, Number(args.includes("--runs") ? args[args.indexOf("--r
  * the host manages, the host's variables would point it elsewhere ("Not logged in"), so they are
  * dropped. Without a login file (macOS keeps the login in the Keychain) it runs on the normal login,
  * isolated by flags instead of an empty config: --restricted ignores settings files (so hooks and
- * plugins stay off), --disable-slash-commands drops skills, and the two CLAUDE_CODE_DISABLE_* variables
- * keep CLAUDE.md and memory out. --bare would need an API key there, and --safe-mode also changes how
- * agents answer (the gate fell from about 93 to 60 under it).
+ * plugins stay off) and already leaves the user's CLAUDE.md out (a plain run sees it, a restricted one
+ * does not), --disable-slash-commands drops skills, and the two CLAUDE_CODE_DISABLE_* variables make
+ * sure of CLAUDE.md and keep memory out. --bare would need an API key there, and --safe-mode also
+ * changes how agents answer (the gate fell from about 93 to 60 under it).
  */
 const KEYCHAIN_FLAGS = ["--restricted", "--disable-slash-commands"];
 const KEYCHAIN_ENV = { CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" };

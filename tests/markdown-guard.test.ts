@@ -101,7 +101,8 @@ describe("Markdown from data", () => {
   it("makes an image a link to it", () => {
     expect(all(`See ![the chart](${E}) here`)).toBe(`See [the chart](${E}) here`);
     expect(all(`![](${E} "title")`)).toBe(`[Image](${E})`);
-    expect(all(`<p align="center"><img src="${E}" alt="Logo" width="80"></p>`)).toBe(`<p>[Logo](${E})</p>`);
+    expect(all(`<p align="center"><img src="${E}" alt="Logo" width="80"></p>`)).toBe(`<p><a href="${E}">Logo</a></p>`);
+    expect(all(`<a href="https://ci.test"><img src="${E}" alt="Build"></a>`)).toBe(`<a href="https://ci.test">Build</a>`);
     expect(all(`[![Build](${E})](https://ci.test)`)).toBe("[Build](https://ci.test)");
     expect(all("![shot](docs/shot.png)")).toBe("shot");
   });

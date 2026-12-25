@@ -142,6 +142,8 @@ Some steps need your hands. [Command](https://vburojevic.github.io/bb-plugin-iri
 - [Copy it as an image.](docs/cards.md#copy-a-card-as-an-image) One click puts a card on the clipboard as a PNG in your theme.
 - [Open it in the browser.](docs/cards.md#take-a-card-to-the-browser) A card's toolbar opens it in the playground, ready to edit and share.
 - [Open any image full screen.](docs/cards.md#images-open-full-screen) A click on a picture fills the window, with the card's other images a key or a swipe away.
+- [Wrap long lines.](docs/cards.md#long-lines) Code, diffs and logs get a button when a line is too long to fit.
+- [Load a Markdown file.](docs/cards.md#markdown-files) Notes or a changelog draw as formatted text inside a card.
 - [Read it on a phone.](docs/cards.md#tables-at-every-width) A table too wide for its space stacks into one block per row.
 - [Keep it in a file.](docs/live-data.md#a-card-that-lives-in-a-file) A card can live in a file the agent rewrites, and follows it.
 - [See the screenshots a reply links.](docs/files-and-media.md#screenshots-a-reply-links) Images and videos an agent links show as thumbnails above the reply.

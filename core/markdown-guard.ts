@@ -13,6 +13,7 @@ const PLAIN_TAGS = "b|i|u|s|em|strong|del|ins|mark|small|kbd|code|sub|sup|p|div|
 const LINK = `a href="https?://[\\w./?=#%:,+~&;@!$*-]*"`;
 /** A "<" that could open anything but a plain tag, a link written as below, or an <https://...> address. */
 const OPENS_TAG = new RegExp(`<(?=[a-z/!?])(?!/?(?:${PLAIN_TAGS})>|${LINK}>|https?://[^\\s<>]*>)`, "gi");
+const IS_LINK = new RegExp(`^<${LINK}>$`, "i");
 const TAG = /<(\/?)([a-z][a-z0-9]*)\b([^<>]*)>/gi;
 const PLAIN_TAG = new RegExp(`^(?:${PLAIN_TAGS})$`, "i");
 const MEDIA_TAG = /^(?:picture|source|video|audio|track|svg|iframe|object|embed)$/i;
@@ -32,6 +33,13 @@ function imageLink(alt: string, src: string): string {
   return /^https?:\/\/[^\s()<>]+$/i.test(src) ? `[${name}](${src})` : name;
 }
 
+/** The same for an <img>, as HTML: Markdown inside an HTML block would show its marks. */
+function imageTagLink(attrs: string): string {
+  const name = attribute(attrs, "alt").replace(/[<>&"]/g, " ").trim() || "Image";
+  const link = `<a href="${attribute(attrs, "src")}">`;
+  return IS_LINK.test(link) ? `${link}${name}</a>` : name;
+}
+
 /** A paragraph longer than this is data, not prose, and its images stay as typed. */
 const TIDY_LIMIT = 10_000;
 
@@ -43,12 +51,14 @@ function tidy(text: string): string {
     .replace(/\[!\[([^\]\n]{0,300})\]\([^()\n]{0,2000}\)\](?=\()/g, (_, alt: string) => `[${alt.trim() || "Image"}]`)
     .replace(/!\[([^\]\n]{0,300})\]\(\s{0,9}<?([^\s()<>]{1,2000})>?[^()\n]{0,300}\)/g, (_, alt: string, src: string) => imageLink(alt, src))
     .replace(TAG, (whole, close: string, name: string, attrs: string) => {
-      if (/^img$/i.test(name)) return imageLink(attribute(attrs, "alt"), attribute(attrs, "src"));
+      if (/^img$/i.test(name)) return imageTagLink(attrs);
       if (MEDIA_TAG.test(name)) return "";
       if (!PLAIN_TAG.test(name)) return whole;
       const link = !close && /^a$/i.test(name) ? `<a href="${attribute(attrs, "href")}">` : "";
-      return new RegExp(`^<${LINK}>$`, "i").test(link) ? link : `<${close}${name}>`;
-    });
+      return IS_LINK.test(link) ? link : `<${close}${name}>`;
+    })
+    // An image that was itself inside a link keeps that link.
+    .replace(/(<a href="[^"<>]{1,2000}">\s{0,20})<a href="[^"<>]{1,2000}">([^<>]{0,300})<\/a>(?=\s{0,20}<\/a>)/gi, "$1$2");
 }
 
 /** Leaves no image, tag or diagram fence in the text, however it is parsed. */

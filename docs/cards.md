@@ -13,6 +13,7 @@ What every card does in a thread, beyond its own content: how it fits narrow and
 - [Take a card to the browser](#take-a-card-to-the-browser)
 - [Tables at every width](#tables-at-every-width)
 - [Long lines](#long-lines)
+- [Markdown files](#markdown-files)
 - [Images open full screen](#images-open-full-screen)
 - [Copy a card as an image](#copy-a-card-as-an-image)
 - [When part of a card is broken](#when-part-of-a-card-is-broken)
@@ -61,6 +62,10 @@ A command never runs by itself, and never twice from one confirmation. Reloading
 ## Long lines
 
 `Code`, `Snippet`, `Diff`, `Changes`, `Logs`, `LiveLog`, `CodeTour` and `Walkthrough` show a **Wrap lines** button when a line is too long to fit. It wraps that view only.
+
+## Markdown files
+
+`<Text>{load("notes.md", {raw: true})}</Text>` draws the file's headings, lists, tables and code. Its images show as links, so opening a card never contacts a server named in a file ([Security](security.md#network)).
 
 ## Images open full screen
 

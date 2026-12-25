@@ -47,6 +47,8 @@ Both only read. A feed is fetched with a plain GET, and no `bb:` source changes 
 
 Cards make no network requests of their own. A web image or media file loads only when its full URL is written in the block, and an `<AppPreview>` page only once you press Load.
 
+The same goes for images in Markdown. Text a card loads or builds from data, such as a README, draws as Markdown, but its images become links, its HTML keeps only plain formatting tags, and a Mermaid diagram that names an address, an image or HTML shows as code. Images you see in a card's text were typed in the block.
+
 With `webLookups` on (the default), Iris's server looks up map places and tiles (OpenStreetMap, Photon) and photos (Wikimedia Commons) for `<Map>` and `<PhotoSearch>`, so the place names and search words written in those cards reach those services. Turn `webLookups` off to keep every card offline ([Settings](settings.md)).
 
 ## Pages and apps

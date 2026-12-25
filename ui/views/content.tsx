@@ -18,7 +18,7 @@ export function TextView({ props, children, text }: ViewProps) {
   const color = useTone(props.tone);
   const size = str(props.size);
   const cls = cn(size === "sm" ? "text-[12.5px]" : size === "lg" ? "text-[15px]" : "", props.muted ? "text-muted-foreground" : "");
-  if (text != null) return <Prose text={text} className={cls} />;
+  if (text != null) return <Prose text={text} className={cls} written />;
   return (
     <div className={cn("min-w-0 text-[13.5px] leading-relaxed", cls)} style={color ? { color } : undefined}>
       {children}
@@ -46,7 +46,7 @@ export function CalloutView({ props, children, text }: ViewProps) {
       <Glyph name={props.icon ?? TONE_ICON[tone] ?? "info"} size={16} color={color} className="mt-0.5" />
       <div className="min-w-0 flex-1 text-[13.5px] leading-relaxed">
         {str(props.title) ? <div className="font-semibold">{str(props.title)}</div> : null}
-        {text != null ? <Prose text={text} /> : children}
+        {text != null ? <Prose text={text} written /> : children}
       </div>
     </div>
   );

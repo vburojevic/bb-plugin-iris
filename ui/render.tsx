@@ -36,7 +36,7 @@ function NodeView({ node, scope, markdownText }: { node: Node; scope: Scope; mar
   if (node.kind === "text") {
     const text = markdownText ? dedent(node.value) : collapse(node.value);
     if (!text.trim()) return null;
-    return markdownText ? <Prose text={text} /> : <>{text}</>;
+    return markdownText ? <Prose text={text} written /> : <>{text}</>;
   }
   if (node.kind === "expr") {
     let value: unknown;

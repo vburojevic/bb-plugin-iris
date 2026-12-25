@@ -1,0 +1,1 @@
+import{a}from"./chunk-5EXRSEV4.js";import{f as i,h as r,j as s,l as e}from"./chunk-4LRQZSE7.js";i();r();s();e();var t,v=(t=class{constructor(o){this.init=o,this.records=this.init()}reset(){this.records=this.init()}},a(t,"ImperativeState"),t);export{v as a};

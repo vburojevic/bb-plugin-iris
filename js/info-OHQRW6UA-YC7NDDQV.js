@@ -1,0 +1,1 @@
+import{a as f,b as i}from"./chunk-XFSTKUYQ.js";import"./chunk-GDYSXKF5.js";import{f as o,h as e,j as r,l as t}from"./chunk-4LRQZSE7.js";o();e();r();t();export{f as InfoModule,i as createInfoServices};

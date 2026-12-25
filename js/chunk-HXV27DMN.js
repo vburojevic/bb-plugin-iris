@@ -1,0 +1,1 @@
+import{a as m}from"./chunk-5EXRSEV4.js";import{f as i,h as t,j as o,l}from"./chunk-4LRQZSE7.js";i();t();o();l();function p(c,e){c.accDescr&&e.setAccDescription?.(c.accDescr),c.accTitle&&e.setAccTitle?.(c.accTitle),c.title&&e.setDiagramTitle?.(c.title)}m(p,"populateCommonDb");export{p as a};

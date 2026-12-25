@@ -1,0 +1,1 @@
+import{a as h}from"./chunk-FNPHMU7M.js";import{c as r}from"./chunk-XFDWSEBG.js";import{d as a,f as t,h as c,j as n,l as s}from"./chunk-4LRQZSE7.js";t();c();n();s();var e=a(r(),1);function w({theme:m}){let[o,u]=h[m].swatch;return(0,e.jsx)("span",{className:"ui-swatch",style:{background:o},"aria-hidden":"true",children:(0,e.jsx)("i",{style:{background:u}})})}export{w as a};

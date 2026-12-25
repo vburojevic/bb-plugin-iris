@@ -1,0 +1,1 @@
+import{a as i,b as o}from"./chunk-DMPS2HQO.js";import"./chunk-GDYSXKF5.js";import{f as e,h as r,j as t,l as c}from"./chunk-4LRQZSE7.js";e();r();t();c();export{i as ArchitectureModule,o as createArchitectureServices};

@@ -46,6 +46,8 @@ function NodeView({ node, scope, markdownText }: { node: Node; scope: Scope; mar
     } catch (cause) {
       return <InlineError error={asIrisError(cause, node)} />;
     }
+    // Text with line breaks, such as a loaded .md file, is Markdown like the words typed around it.
+    if (markdownText && typeof value === "string" && value.trim().includes("\n")) return <Prose text={value} />;
     return <>{renderValue(value)}</>;
   }
   return <ElementView node={node} scope={scope} />;

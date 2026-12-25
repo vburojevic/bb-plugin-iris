@@ -5,8 +5,8 @@
 // ones draw sample data, marked as such.
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { defineRpcContract as DefineRpcContract } from "@get-bb/plugin-sdk";
-import { experimental_Diff as HostDiff, experimental_useRpcKeyedQuery, useBbNavigate, useRpc, useSdk } from "@get-bb/plugin-sdk/app";
-import { Chip, Glyph, Shimmer, cn, str, useEnv } from "@iris/ui";
+import { experimental_useRpcKeyedQuery, useBbNavigate, useRpc, useSdk } from "@get-bb/plugin-sdk/app";
+import { Chip, Diff, Glyph, Shimmer, WrapLinesButton, cn, str, useEnv, useLongLines } from "@iris/ui";
 import { isPendingValue } from "../core/evaluate";
 import { environmentChangeMatters, projectChangeMatters, threadChangeMatters, type LiveWatch } from "../core/live-events";
 import { formatValue } from "../core/format";
@@ -412,6 +412,7 @@ function FileRow({ file, patch, target, sample, startOpen }: { file: ChangedFile
   const env = useEnv();
   const rpc = useRpc<RpcContract>();
   const [open, setOpen] = useState(startOpen && !file.binary && !file.tooLarge);
+  const long = useLongLines();
   // A patch read on demand belongs to one revision; a newer revision reads it again.
   const [read, setRead] = useState<{ revision: string; patch: FilePatch | null; error: string | null } | null>(null);
   const loaded = read && read.revision === file.revision ? read : null;
@@ -444,6 +445,7 @@ function FileRow({ file, patch, target, sample, startOpen }: { file: ChangedFile
         </button>
         {file.binary ? <span className="text-xs text-muted-foreground">binary</span> : <Counts additions={file.additions} deletions={file.deletions} />}
         <Ratio additions={file.additions} deletions={file.deletions} />
+        {long.found ? <WrapLinesButton long={long} /> : <span className="w-4 shrink-0" aria-hidden />}
         {file.kind !== "deleted" ? (
           <button type="button" onClick={openFile} className="iris-hit rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100" aria-label={`Open ${file.path}`}>
             <Glyph name="external-link" size={13} />
@@ -454,7 +456,7 @@ function FileRow({ file, patch, target, sample, startOpen }: { file: ChangedFile
         <div className="min-w-0 border-t border-border bg-muted/20 text-[12.5px]">
           {have ? (
             <>
-              <HostDiff patch={have.patch} path={file.path} view="unified" overflow="scroll" />
+              <Diff long={long} patch={have.patch} path={file.path} view="unified" />
               {have.truncated ? <div className="px-3 py-1.5 text-xs text-muted-foreground">The diff is cut short; open the file for the rest.</div> : null}
             </>
           ) : loaded?.error ? (

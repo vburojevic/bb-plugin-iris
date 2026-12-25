@@ -12,6 +12,7 @@ What every card does in a thread, beyond its own content: how it fits narrow and
 - [Try the app](#try-the-app)
 - [Take a card to the browser](#take-a-card-to-the-browser)
 - [Tables at every width](#tables-at-every-width)
+- [Long lines](#long-lines)
 - [Images open full screen](#images-open-full-screen)
 - [Copy a card as an image](#copy-a-card-as-an-image)
 - [When part of a card is broken](#when-part-of-a-card-is-broken)
@@ -56,6 +57,10 @@ A command never runs by itself, and never twice from one confirmation. Reloading
 - Values, subtitles and chart labels wrap instead of ending in an ellipsis.
 - A Table that plainly holds checks and results, or numbers before and after, draws as [Acceptance](https://vburojevic.github.io/bb-plugin-iris/#/Acceptance) or [Delta](https://vburojevic.github.io/bb-plugin-iris/#/Delta). A Gallery of device screenshots draws as [Screens](https://vburojevic.github.io/bb-plugin-iris/#/Screens). `fit={false}` keeps them as they are.
 - Status cards open with a one-line count and list what is blocked or waiting first. `order="given"` keeps your order.
+
+## Long lines
+
+`Code`, `Snippet`, `Diff`, `Changes`, `Logs`, `LiveLog`, `CodeTour` and `Walkthrough` show a **Wrap lines** button when a line is too long to fit. It wraps that view only.
 
 ## Images open full screen
 

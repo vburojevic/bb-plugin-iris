@@ -2,8 +2,7 @@
 // its file through the card's load() path (the thread's workspace only),
 // highlights its lines in bb's own source viewer and shows a markdown note.
 
-import { experimental_SourceCode as SourceCode } from "@get-bb/plugin-sdk/app";
-import { Chip, Glyph, Prose, Shimmer, cn, num, str, useEnv, useRovingGroup } from "@iris/ui";
+import { Chip, Glyph, Prose, Shimmer, SourceCode, WrapLinesButton, cn, num, str, useEnv, useLongLines, useRovingGroup } from "@iris/ui";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { isPendingValue } from "../core/evaluate";
 import { normalizeTour, type TourStep } from "../core/tour";
@@ -93,8 +92,6 @@ export function CodeTourView({ props, node }: ViewProps) {
     e.preventDefault();
     go(e.key === "ArrowLeft" ? at - 1 : e.key === "ArrowRight" ? at + 1 : e.key === "Home" ? 0 : items.length - 1);
   };
-  const open = () => env.perform([{ $iris: "action", kind: "openFile", args: [step.file, step.start ?? null] }]);
-  const file = sample ? ({ status: "ok", value: SAMPLE } as const) : readFile(env, step.file, { raw: true });
 
   return (
     <div className={cn("@container flex min-w-0 flex-col gap-3", FOCUS_BOX)} tabIndex={0} onKeyDown={onKey} aria-label={title ?? "Code tour"} role="group" aria-roledescription="code tour">
@@ -149,32 +146,43 @@ export function CodeTourView({ props, node }: ViewProps) {
         </div>
         <div key={at} id={`${tabs.id}-panel`} role="tabpanel" aria-labelledby={`${tabs.id}-tab-${at}`} className="iris-step-in flex min-w-0 flex-col gap-2.5">
           {step.note ? <Prose text={step.note} className="text-[13.5px]" /> : null}
-          <div className="min-w-0 overflow-hidden rounded-[10px] bg-muted/30 ring-1 ring-border">
-            <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5 text-xs">
-              <button type="button" onClick={open} className="min-w-0 flex-1 truncate text-left font-mono text-[12px] text-foreground hover:underline" title={where(step)}>
-                {where(step)}
-              </button>
-              <button type="button" onClick={open} className={cn(SECONDARY, "h-7 px-2.5 text-[12px]")}>
-                <Glyph name="square-arrow-out-up-right" size={13} />
-                Open in editor
-              </button>
-            </div>
-            <div className="min-w-0 overflow-auto text-[12.5px]" style={{ height }}>
-              {file.status === "loading" ? (
-                <Shimmer className="m-3 h-24" />
-              ) : file.status === "ok" ? (
-                <SourceCode content={String(file.value ?? "")} path={step.file} overflow="scroll" highlightedLines={step.start ? { start: step.start, end: step.end ?? step.start } : null} />
-              ) : (
-                <div className="flex items-start gap-2 px-3 py-2.5 text-[12.5px] text-muted-foreground">
-                  <Glyph name="file-x" size={14} className="mt-0.5 text-destructive" />
-                  <span className="min-w-0">
-                    <span className="font-mono text-foreground">{step.file}</span>: {file.status === "missing" ? "file not found in this thread's workspace" : file.error}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
+          <StepFile step={step} height={height} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+function StepFile({ step, height }: { step: TourStep; height: number }) {
+  const env = useEnv();
+  const long = useLongLines();
+  const open = () => env.perform([{ $iris: "action", kind: "openFile", args: [step.file, step.start ?? null] }]);
+  const file = env.threadId ? readFile(env, step.file, { raw: true }) : ({ status: "ok", value: SAMPLE } as const);
+  return (
+    <div className="min-w-0 overflow-hidden rounded-[10px] bg-muted/30 ring-1 ring-border">
+      <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5 text-xs">
+        <button type="button" onClick={open} className="min-w-0 flex-1 truncate text-left font-mono text-[12px] text-foreground hover:underline" title={where(step)}>
+          {where(step)}
+        </button>
+        <WrapLinesButton long={long} />
+        <button type="button" onClick={open} className={cn(SECONDARY, "h-7 px-2.5 text-[12px]")}>
+          <Glyph name="square-arrow-out-up-right" size={13} />
+          Open in editor
+        </button>
+      </div>
+      <div className="min-w-0 overflow-auto text-[12.5px]" style={{ height }}>
+        {file.status === "loading" ? (
+          <Shimmer className="m-3 h-24" />
+        ) : file.status === "ok" ? (
+          <SourceCode long={long} content={String(file.value ?? "")} path={step.file} highlightedLines={step.start ? { start: step.start, end: step.end ?? step.start } : null} />
+        ) : (
+          <div className="flex items-start gap-2 px-3 py-2.5 text-[12.5px] text-muted-foreground">
+            <Glyph name="file-x" size={14} className="mt-0.5 text-destructive" />
+            <span className="min-w-0">
+              <span className="font-mono text-foreground">{step.file}</span>: {file.status === "missing" ? "file not found in this thread's workspace" : file.error}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

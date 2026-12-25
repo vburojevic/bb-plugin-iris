@@ -388,7 +388,8 @@ function colorCode(line: string): string {
   return out + escCode(line.slice(last));
 }
 
-export function experimental_SourceCode({ content, highlightedLines }: { content: string; path?: string; highlightedLines?: { start: number; end: number } | null; overflow?: string }) {
+export function experimental_SourceCode({ content, highlightedLines, overflow }: { content: string; path?: string; highlightedLines?: { start: number; end: number } | null; overflow?: string }) {
+  const wrap = overflow === "wrap";
   const lines = content.split("\n");
   return (
     <pre className="overflow-auto py-2 font-mono text-[12.5px] leading-[1.6]">
@@ -396,9 +397,9 @@ export function experimental_SourceCode({ content, highlightedLines }: { content
         const n = k + 1;
         const on = highlightedLines && n >= highlightedLines.start && n <= highlightedLines.end;
         return (
-          <div key={k} className={on ? "bg-[color:color-mix(in_oklab,var(--primary)_14%,transparent)]" : undefined}>
-            <span className="inline-block w-10 select-none pr-3 text-right text-muted-foreground">{n}</span>
-            {l ? <span dangerouslySetInnerHTML={{ __html: colorCode(l) }} /> : " "}
+          <div key={k} className={[wrap ? "flex" : "", on ? "bg-[color:color-mix(in_oklab,var(--primary)_14%,transparent)]" : ""].join(" ").trim() || undefined}>
+            <span className="inline-block w-10 shrink-0 select-none pr-3 text-right text-muted-foreground">{n}</span>
+            {l ? <span className={wrap ? "min-w-0 whitespace-pre-wrap break-words" : undefined} dangerouslySetInnerHTML={{ __html: colorCode(l) }} /> : " "}
           </div>
         );
       })}
@@ -406,13 +407,13 @@ export function experimental_SourceCode({ content, highlightedLines }: { content
   );
 }
 
-export function experimental_Diff({ patch }: { patch: string; path?: string; view?: string; overflow?: string }): ReactNode {
+export function experimental_Diff({ patch, overflow }: { patch: string; path?: string; view?: string; overflow?: string }): ReactNode {
   return (
     <pre className="overflow-auto py-2 font-mono text-[12.5px] leading-[1.6]">
       {patch.split("\n").map((l, k) => (
         <div
           key={k}
-          className="px-3"
+          className={overflow === "wrap" ? "px-3 whitespace-pre-wrap break-words" : "px-3"}
           style={l.startsWith("+") && !l.startsWith("+++") ? { background: "color-mix(in oklab, var(--success, #3fb950) 16%, transparent)" } : l.startsWith("-") && !l.startsWith("---") ? { background: "color-mix(in oklab, var(--destructive, #f85149) 16%, transparent)" } : l.startsWith("@@") ? { color: "var(--muted-foreground)" } : undefined}
         >
           {l || " "}

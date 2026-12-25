@@ -27,7 +27,7 @@ const isRisky = (text: string) => /!\[|<[a-z/!?]|mermaid/i.test(text) || (/`{3}|
  * digits, and marks that spell no tag, escape or CSS comment. Colors like #fff may stay.
  */
 const DIAGRAM_MARKS = /^(?:[\p{L}\p{N} \n.,:;()[\]{}|"'?!+*=_~>-]|<(?=[-|=.])|&(?= )|\/(?![/*])|%(?![%{])|#(?=[0-9a-f]{3,8}(?![\w;])))*$/iu;
-const DIAGRAM_WORDS = /url|image|import|https?:|!\[|\*\/|ﬂ|^\s*---/i;
+const DIAGRAM_WORDS = /url|image|https?:|!\[|\*\/|ﬂ|^\s*---/i;
 const isPlainDiagram = (code: string) => code.length <= 50_000 && DIAGRAM_MARKS.test(code) && !DIAGRAM_WORDS.test(code);
 
 const FENCE = /^([ \t]*)(`{3,}|~{3,})([^\n]*)$/;
@@ -49,7 +49,7 @@ function imageTagLink(attrs: string): string {
 
 /** A paragraph or a text longer than this is data, not prose, and its images stay as typed. */
 const TIDY_PARAGRAPH = 10_000;
-const TIDY_TEXT = 1_000_000;
+const TIDY_TEXT = 200_000;
 /** More blocks than this don't each get their own Markdown. */
 const MAX_PARTS = 400;
 

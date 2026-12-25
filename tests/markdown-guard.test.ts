@@ -133,7 +133,7 @@ describe("Markdown from data", () => {
   });
 
   it("draws a plain diagram and shows one that reaches out as code", () => {
-    const plain = "```mermaid\nflowchart LR\n  A --> B\n```";
+    const plain = "```mermaid\nflowchart LR\n  A[Read] --> B[Import]\n```";
     expect(all(plain)).toBe(plain);
     const styled = "```mermaid\nsequenceDiagram\n  Ann->>Bob: Is src/a.ts 50% done?\n```\n\n```mermaid\nflowchart TD\n  A[Größe] <--> B & C\n  style A fill:#f9f,stroke:#333\n```";
     expect(all(styled + "\n![](x)")).toContain(styled);

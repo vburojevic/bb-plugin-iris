@@ -1,10 +1,11 @@
 import { toneColor } from "../palette";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Markdown, experimental_Diff as HostDiff, experimental_SourceCode as SourceCode, useRpc } from "@get-bb/plugin-sdk/app";
+import { Markdown, useRpc } from "@get-bb/plugin-sdk/app";
 import { isPendingValue, toText } from "../../core/evaluate";
 import type { RpcContract } from "../../shared/rpc";
 import { DEMO_THREAD } from "../demo";
 import { useEnv } from "../env";
+import { Diff, LogLine, SourceCode, WrapLinesButton, useLongLines } from "../line-wrap";
 import type { ViewProps } from "../render";
 import { Glyph, Shimmer, cn, num, str } from "./kit";
 import { Prose } from "./prose";
@@ -36,9 +37,10 @@ export function CodeView({ props, text }: ViewProps) {
   const lang = str(props.lang) ?? "txt";
   const title = str(props.title);
   const path = title && title.includes(".") ? title : `snippet.${EXT[lang] ?? lang}`;
+  const long = useLongLines();
   return (
-    <Frame title={title}>
-      <SourceCode content={text ?? ""} path={path} highlightedLines={lineRange(props.lines)} overflow="scroll" />
+    <Frame title={title ?? (long.found ? <span className="text-muted-foreground">{str(props.lang) ?? "text"}</span> : null)} right={long.found ? <WrapLinesButton long={long} /> : null}>
+      <SourceCode long={long} content={text ?? ""} path={path} highlightedLines={lineRange(props.lines)} />
     </Frame>
   );
 }
@@ -48,6 +50,7 @@ export function SnippetView({ props }: ViewProps) {
   const rpc = useRpc<RpcContract>();
   const path = str(props.path) ?? "";
   const [state, setState] = useState<{ status: "loading" } | { status: "ok"; text: string } | { status: "error"; error: string }>({ status: "loading" });
+  const long = useLongLines();
   useEffect(() => {
     const threadId = env.threadId ?? DEMO_THREAD;
     if (!threadId) {
@@ -77,9 +80,12 @@ export function SnippetView({ props }: ViewProps) {
         </button>
       }
       right={
-        <button type="button" onClick={open} className="text-muted-foreground hover:text-foreground" aria-label="Open file">
-          <Glyph name="external-link" size={13} />
-        </button>
+        <span className="flex shrink-0 items-center gap-2">
+          <WrapLinesButton long={long} />
+          <button type="button" onClick={open} className="text-muted-foreground hover:text-foreground" aria-label="Open file">
+            <Glyph name="external-link" size={13} />
+          </button>
+        </span>
       }
     >
       {state.status === "loading" ? (
@@ -87,7 +93,7 @@ export function SnippetView({ props }: ViewProps) {
       ) : state.status === "error" ? (
         <div className="px-3 py-2 text-xs text-destructive">{state.error}</div>
       ) : (
-        <SourceCode content={content} path={path} overflow="scroll" highlightedLines={hl ? { start: hl.start - from + 1, end: hl.end - from + 1 } : null} />
+        <SourceCode long={long} content={content} path={path} highlightedLines={hl ? { start: hl.start - from + 1, end: hl.end - from + 1 } : null} />
       )}
     </Frame>
   );
@@ -99,6 +105,7 @@ export function DiffView({ props, text }: ViewProps) {
   const adds = patch.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).length;
   const dels = patch.split("\n").filter((l) => l.startsWith("-") && !l.startsWith("---")).length;
   const [view, setView] = useState<"unified" | "split">(props.view === "split" ? "split" : "unified");
+  const long = useLongLines();
   return (
     <Frame
       title={str(props.title) ?? path}
@@ -106,20 +113,21 @@ export function DiffView({ props, text }: ViewProps) {
         <span className="flex shrink-0 items-center gap-2 tabular-nums">
           <span style={{ color: "var(--diff-added, var(--success))" }}>+{adds}</span>
           <span style={{ color: "var(--diff-removed, var(--destructive))" }}>−{dels}</span>
-          <button type="button" className="ml-1 text-muted-foreground hover:text-foreground" onClick={() => setView(view === "unified" ? "split" : "unified")} aria-label="Switch diff layout">
+          <WrapLinesButton long={long} />
+          <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setView(view === "unified" ? "split" : "unified")} aria-label="Switch diff layout">
             <Glyph name={view === "unified" ? "columns-2" : "rows-2"} size={13} />
           </button>
         </span>
       }
     >
-      <HostDiff patch={patch} path={path} view={view} overflow="scroll" />
+      <Diff long={long} patch={patch} path={path} view={view} />
     </Frame>
   );
 }
 
 // ---------- ANSI logs ----------
 
-import { ERROR_LINE, WARN_LINE, normalizeEscapes, parseAnsi } from "../../core/ansi";
+import { ERROR_LINE, normalizeEscapes } from "../../core/ansi";
 
 export function LogsView({ props, text }: ViewProps) {
   const raw = isPendingValue(props.text) ? null : (str(props.text) ?? text ?? "");
@@ -129,6 +137,7 @@ export function LogsView({ props, text }: ViewProps) {
   const [showAll, setShowAll] = useState(false);
   const lines = useMemo(() => (raw == null ? [] : normalizeEscapes(raw).replace(/\r\n?/g, "\n").split("\n")), [raw]);
   const end = useRef<HTMLDivElement | null>(null);
+  const long = useLongLines();
   if (raw == null) return <Shimmer className="h-28" />;
   const q = filter.trim().toLowerCase();
   const indexed = lines.map((l, k) => ({ l, k }));
@@ -147,6 +156,7 @@ export function LogsView({ props, text }: ViewProps) {
               exit {exit}
             </span>
           ) : null}
+          <WrapLinesButton long={long} />
         </span>
       }
     >
@@ -160,18 +170,9 @@ export function LogsView({ props, text }: ViewProps) {
           Show {hidden} earlier lines
         </button>
       ) : null}
-      <div className="iris-scroll-x max-h-[420px] overflow-auto py-1.5 font-mono text-[12px] leading-[1.6]">
+      <div ref={long.box} className="iris-scroll-x max-h-[420px] overflow-auto py-1.5 font-mono text-[12px] leading-[1.6]">
         {visible.map(({ l, k }) => (
-          <div key={k} className={cn("flex min-w-max px-3", ERROR_LINE.test(l) ? "bg-destructive/[0.07]" : WARN_LINE.test(l) ? "bg-[color:var(--warning)]/[0.06]" : "")}>
-            <span className="mr-3 w-8 shrink-0 select-none text-right text-muted-foreground/60 tabular-nums">{k + 1}</span>
-            <span className="whitespace-pre">
-              {parseAnsi(l).map((sp, j) => (
-                <span key={j} style={{ color: sp.fg != null ? `var(--ansi-${sp.fg})` : undefined, fontWeight: sp.bold ? 600 : undefined, opacity: sp.dim ? 0.65 : undefined }}>
-                  {sp.text}
-                </span>
-              ))}
-            </span>
-          </div>
+          <LogLine key={k} text={l} number={k + 1} wrap={long.wrap} />
         ))}
         <div ref={end} />
       </div>

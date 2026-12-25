@@ -20,6 +20,7 @@ import { alpha } from "./surface";
 import { pinFromCard, unpin, usePins } from "./pin-store";
 import { loadChunk } from "./chunks";
 import { useMenuSpot } from "./menu-spot";
+import { WrapLinesButton, useLongLines } from "./line-wrap";
 import { CardMenu, type MenuItem } from "./card-menu";
 import type { PinsContract } from "../shared/pins-rpc";
 import { collectCardImages } from "../core/card-images";
@@ -520,16 +521,18 @@ export function titleOf(source: string): string {
 }
 
 function SourceView({ source, onClose }: { source: string; onClose: () => void }) {
+  const long = useLongLines();
   return (
     <div className="relative min-w-0 overflow-hidden rounded-[14px] bg-card shadow-[0_0_0_1px_var(--border)]">
       <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
         <Glyph name="code" size={13} />
-        Source
-        <button type="button" onClick={onClose} className="ml-auto rounded px-1.5 py-0.5 hover:bg-state-hover hover:text-foreground">
+        <span className="flex-1">Source</span>
+        <WrapLinesButton long={long} />
+        <button type="button" onClick={onClose} className="rounded px-1.5 py-0.5 hover:bg-state-hover hover:text-foreground">
           Back to card
         </button>
       </div>
-      <pre className="max-h-[480px] overflow-auto p-3 font-mono text-[12px] leading-relaxed">{source.trim()}</pre>
+      <pre ref={long.box} className={cn("max-h-[480px] overflow-auto p-3 font-mono text-[12px] leading-relaxed", long.wrap && "whitespace-pre-wrap break-words")}>{source.trim()}</pre>
     </div>
   );
 }

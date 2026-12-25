@@ -4,8 +4,7 @@
 // Progress is kept in the card's saved state under "@" keys, so a half-done
 // quiz or a running timer survives scrolling, reloads and devices.
 
-import { experimental_SourceCode as SourceCode } from "@get-bb/plugin-sdk/app";
-import { Chip, Glyph, InlineError, Prose, Shimmer, cn, num, str, useEnv, useNow, useRovingGroup } from "@iris/ui";
+import { Chip, Glyph, InlineError, Prose, Shimmer, SourceCode, WrapLinesButton, cn, num, str, useEnv, useLongLines, useNow, useRovingGroup } from "@iris/ui";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ElementNode } from "../core/ast";
 import { isPendingValue } from "../core/evaluate";
@@ -22,6 +21,7 @@ import {
   normalizeCards,
   normalizeQuiz,
   normalizeSteps,
+  type WalkStep,
   parseDuration,
   quizDone,
   quizRetryMissed,
@@ -412,6 +412,23 @@ function Face({ side, muted, children }: { side: string; muted: boolean; childre
 
 const EXT: Record<string, string> = { ts: "ts", typescript: "ts", tsx: "tsx", js: "js", javascript: "js", jsx: "jsx", swift: "swift", py: "py", python: "py", rb: "rb", go: "go", rs: "rs", rust: "rs", sh: "sh", bash: "sh", zsh: "sh", json: "json", yaml: "yaml", yml: "yaml", css: "css", html: "html", md: "md", sql: "sql", kotlin: "kt", kt: "kt", java: "java", c: "c", cpp: "cpp", glsl: "glsl" };
 
+function StepCode({ step, code, at }: { step: WalkStep; code: string; at: number }) {
+  const long = useLongLines();
+  return (
+    <div className="min-w-0 overflow-hidden rounded-[10px] bg-muted/30 ring-1 ring-border">
+      {step.file || long.found ? (
+        <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5 text-xs">
+          <div className="min-w-0 flex-1 truncate font-mono text-[12px]">{step.file || <span className="text-muted-foreground">{step.lang === "txt" ? "text" : step.lang}</span>}</div>
+          <WrapLinesButton long={long} />
+        </div>
+      ) : null}
+      <div className="min-w-0 text-[12.5px]">
+        <SourceCode long={long} content={code} path={step.file && step.file.includes(".") ? step.file : `step-${at + 1}.${EXT[step.lang.toLowerCase()] ?? step.lang}`} highlightedLines={step.lines} />
+      </div>
+    </div>
+  );
+}
+
 export function WalkthroughView({ props, node }: ViewProps) {
   const [saved, setSaved] = useMemory<number>(node, "step", props.steps);
   if (isPendingValue(props.steps)) return <Shimmer className="h-40" />;
@@ -457,14 +474,7 @@ export function WalkthroughView({ props, node }: ViewProps) {
       <div key={at} className="iris-step-in flex min-w-0 flex-col gap-2.5" aria-live="polite">
         <div className="text-[15px] font-semibold leading-snug">{step.title}</div>
         {step.body ? <Prose text={step.body} /> : null}
-        {step.code ? (
-          <div className="min-w-0 overflow-hidden rounded-[10px] bg-muted/30 ring-1 ring-border">
-            {step.file ? <div className="truncate border-b border-border px-3 py-1.5 font-mono text-[12px]">{step.file}</div> : null}
-            <div className="min-w-0 text-[12.5px]">
-              <SourceCode content={step.code} path={step.file && step.file.includes(".") ? step.file : `step-${at + 1}.${EXT[step.lang.toLowerCase()] ?? step.lang}`} highlightedLines={step.lines} overflow="scroll" />
-            </div>
-          </div>
-        ) : null}
+        {step.code ? <StepCode step={step} code={step.code} at={at} /> : null}
       </div>
       <div className="flex items-center gap-2">
         <button type="button" className={SECONDARY} disabled={at === 0} onClick={() => go(at - 1)}>

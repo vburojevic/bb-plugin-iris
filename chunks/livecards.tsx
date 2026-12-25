@@ -3,9 +3,9 @@
 // progress file fills in while the person watches. In the gallery, where no
 // thread exists, each plays a short sample, marked as such.
 
-import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Glyph, Shimmer, cn, fmt, num, str, useEnv, useNow, usePausableInterval } from "@iris/ui";
-import { ERROR_LINE, WARN_LINE, normalizeEscapes, parseAnsi } from "../core/ansi";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Glyph, LogLine, Shimmer, WrapLinesButton, cn, fmt, num, str, useEnv, useLongLines, useNow, usePausableInterval } from "@iris/ui";
+import { ERROR_LINE, normalizeEscapes } from "../core/ansi";
 import { IrisError, isPendingValue } from "../core/evaluate";
 import { type ProgressTask, type TailValue, etaSeconds, formatEta, isTailValue, logLines, rate, readProgress, taskOutcome } from "../core/live";
 import type { ViewProps } from "../ui/render";
@@ -106,10 +106,19 @@ export function LiveLogView({ props }: ViewProps) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const [follow, setFollow] = useState(true);
   const pausedAt = useRef(0);
+  const long = useLongLines(props.wrap === true);
+  const { box: longBox } = long;
+  const scrollerRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      scroller.current = el;
+      longBox(el);
+    },
+    [longBox],
+  );
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && follow) el.scrollTop = el.scrollHeight;
-  }, [lines, follow]);
+  }, [lines, follow, long.wrap]);
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
@@ -147,6 +156,7 @@ export function LiveLogView({ props }: ViewProps) {
         {errors ? <span className="shrink-0 tabular-nums text-destructive">{errors} error {errors === 1 ? "line" : "lines"}</span> : null}
         {value ? <span className="shrink-0 tabular-nums text-muted-foreground">{fmt(value.size, "bytes")}</span> : null}
         {chip}
+        <WrapLinesButton long={long} />
       </div>
       <div className="relative">
         {state.status === "loading" ? (
@@ -158,10 +168,10 @@ export function LiveLogView({ props }: ViewProps) {
         ) : state.status === "error" ? (
           <div className="px-3 py-4 text-xs text-destructive">{state.error}</div>
         ) : (
-          <div ref={scroller} onScroll={onScroll} className="iris-scroll-x overflow-auto py-1.5 font-mono text-[12px] leading-[1.6]" style={{ maxHeight: height }} role="log" aria-live={follow ? "polite" : "off"} aria-label={`${str(props.command) ?? file ?? "log"} output`}>
+          <div ref={scrollerRef} onScroll={onScroll} className="iris-scroll-x overflow-auto py-1.5 font-mono text-[12px] leading-[1.6]" style={{ maxHeight: height }} role="log" aria-live={follow ? "polite" : "off"} aria-label={`${str(props.command) ?? file ?? "log"} output`}>
             {clipped ? <div className="px-3 pb-1 text-[11px] text-muted-foreground">Earlier output is not shown; only the last {fmt(lines.length, "number")} lines.</div> : null}
             {lines.length ? null : <div className="px-3 py-3 text-xs text-muted-foreground">The file is empty so far.</div>}
-            <LogLines lines={lines} numbered={!clipped} wrap={props.wrap === true} />
+            <LogLines lines={lines} numbered={!clipped} wrap={long.wrap} />
           </div>
         )}
         {!follow ? (
@@ -196,16 +206,7 @@ const LogLines = memo(function LogLines({ lines, numbered, wrap }: { lines: stri
   return (
     <>
       {lines.map((l, k) => (
-        <div key={k} className={cn("flex px-3", wrap ? "min-w-0" : "min-w-max", ERROR_LINE.test(l) ? "bg-destructive/[0.07]" : WARN_LINE.test(l) ? "bg-[color:var(--warning)]/[0.06]" : "")}>
-          {numbered ? <span className="mr-3 w-8 shrink-0 select-none text-right text-muted-foreground/60 tabular-nums">{k + 1}</span> : null}
-          <span className={wrap ? "min-w-0 whitespace-pre-wrap break-words" : "whitespace-pre"}>
-            {parseAnsi(l).map((sp, j) => (
-              <span key={j} style={{ color: sp.fg != null ? `var(--ansi-${sp.fg})` : undefined, fontWeight: sp.bold ? 600 : undefined, opacity: sp.dim ? 0.65 : undefined }}>
-                {sp.text}
-              </span>
-            ))}
-          </span>
-        </div>
+        <LogLine key={k} text={l} number={numbered ? k + 1 : undefined} wrap={wrap} />
       ))}
     </>
   );

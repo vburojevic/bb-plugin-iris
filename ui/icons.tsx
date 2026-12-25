@@ -18,7 +18,7 @@ import {
   ClockAlert, Download, EyeOff, Feather, FilePenLine, FileQuestion, FileX, FlaskConical, Gauge, Globe, GripVertical, Group, KeyRound, Languages,
   LayoutGrid, Link, ListChecks, Loader, Monitor, MonitorOff, Moon, MoveHorizontal, MoveUpRight, OctagonAlert, PanelLeft, Pencil, Pipette, Radio,
   Radius, Rocket, Rows3, Scale, ScanSearch, SearchX, ServerOff, Sigma, Smartphone, Square, SquareArrowOutUpRight, SquareFunction, SquareRoundCorner,
-  SquareTerminal, StickyNote, Table2, Tablet, Tag, Terminal, TextCursorInput, Timer, Trash2, UserRound, WifiOff,
+  SquareTerminal, StickyNote, Table2, Tablet, Tag, Terminal, TextCursorInput, TextWrap, Timer, Trash2, UserRound, WifiOff,
   CircleDot, Cloud, FilePlus2, FolderInput, Laptop, PackagePlus, Server, Settings2,
   ChartGantt, GitCompare, GitFork, History, Inbox,
   type IconNode,
@@ -43,7 +43,7 @@ const CORE: Record<string, IconNode> = {
   ClockAlert, Download, EyeOff, Feather, FilePenLine, FileQuestion, FileX, FlaskConical, Gauge, Globe, GripVertical, Group, KeyRound, Languages,
   LayoutGrid, Link, ListChecks, Loader, Monitor, MonitorOff, Moon, MoveHorizontal, MoveUpRight, OctagonAlert, PanelLeft, Pencil, Pipette, Radio,
   Radius, Rocket, Rows3, Scale, ScanSearch, SearchX, ServerOff, Sigma, Smartphone, Square, SquareArrowOutUpRight, SquareFunction, SquareRoundCorner,
-  SquareTerminal, StickyNote, Table2, Tablet, Tag, Terminal, TextCursorInput, Timer, Trash2, UserRound, WifiOff,
+  SquareTerminal, StickyNote, Table2, Tablet, Tag, Terminal, TextCursorInput, TextWrap, Timer, Trash2, UserRound, WifiOff,
   CircleDot, Cloud, FilePlus2, FolderInput, Laptop, PackagePlus, Server, Settings2,
   ChartGantt, GitCompare, GitFork, History, Inbox,
 };

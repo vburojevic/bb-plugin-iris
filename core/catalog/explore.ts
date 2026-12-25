@@ -102,7 +102,7 @@ export const LIVE_CARDS = [
       title: p.str("Caption, instead of the command"),
       tail: p.num("Most lines kept on screen", { def: 1000 }),
       height: p.num("Pixels", { def: 320 }),
-      wrap: p.bool("Wrap long lines instead of scrolling sideways"),
+      wrap: p.bool("Start with long lines wrapped"),
     },
     children: "none",
     example: `<Card title="Release build" icon="hammer" state="live" status="Running">\n  <LiveLog file="$BB_THREAD_STORAGE/build.log" command="npm run build" />\n</Card>`,

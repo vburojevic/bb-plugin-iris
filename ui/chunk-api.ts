@@ -23,6 +23,7 @@ import { rovingTarget, useRovingGroup } from "./roving";
 import { useNow, usePausableInterval } from "./timers";
 import { useWidth } from "./use-width";
 import { hostBindsKeys, useQuestionHost } from "./question-host";
+import { Diff, LogLine, SourceCode, WrapLinesButton, useLongLines } from "./line-wrap";
 
 export type { GlSlot } from "./gl";
 export type { ImageState } from "./files";
@@ -34,6 +35,7 @@ export { AppFrame, OpenImage, OpenImageCorner, findComponent, options, same, use
 export { inkOn, toneColor, useWipeDrag };
 export { rovingTarget, useNow, usePausableInterval, useRovingGroup, useWidth };
 export { hostBindsKeys, useQuestionHost };
+export { Diff, LogLine, SourceCode, WrapLinesButton, useLongLines };
 export type { QuestionHost } from "./question-host";
 
 export const CHUNK_API = {
@@ -82,4 +84,9 @@ export const CHUNK_API = {
   get useWidth() { return useWidth; },
   get useQuestionHost() { return useQuestionHost; },
   get hostBindsKeys() { return hostBindsKeys; },
+  get Diff() { return Diff; },
+  get LogLine() { return LogLine; },
+  get SourceCode() { return SourceCode; },
+  get WrapLinesButton() { return WrapLinesButton; },
+  get useLongLines() { return useLongLines; },
 };

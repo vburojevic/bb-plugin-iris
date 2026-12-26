@@ -13,6 +13,12 @@ const finite = (v: unknown): number | undefined => {
   return Number.isFinite(n) ? n : undefined;
 };
 
+/**
+ * A file's stream URL, made this card's own. A browser shows a picture, video or sound again from a
+ * URL the page already used without asking whether the file changed, so a later message needs its own.
+ */
+export const cardUrl = (url: string, card: string): string => (/^(data|blob):/.test(url) ? url : `${url}?card=${encodeURIComponent(card)}`);
+
 // ---------- Gallery ----------
 
 export const MAX_GALLERY = 60;

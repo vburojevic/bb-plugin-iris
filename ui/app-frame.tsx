@@ -153,7 +153,7 @@ export function AppFrame({ source, streaming, threadId, stateKey, submit, kind =
   const actions = useActions({ runtime, threadId, submit });
   // A page's pictures come from the page, so they stay among themselves, out of the thread's collection.
   const { open: viewImage, viewer, drawn: drawnImage } = useImageViewer({ threadId: null, here: "This page", el: () => host.current, images: () => [] });
-  const env = useMemo<IrisEnv>(() => ({ runtime, palette, mode: "fence", threadId, source, streaming, submit, viewImage, drawnImage, ...actions }), [runtime, palette, threadId, source, streaming, submit, viewImage, drawnImage, actions]);
+  const env = useMemo<IrisEnv>(() => ({ runtime, palette, mode: "fence", threadId, source, card: stateKey ?? "", streaming, submit, viewImage, drawnImage, ...actions }), [runtime, palette, threadId, source, stateKey, streaming, submit, viewImage, drawnImage, actions]);
 
   useEffect(() => {
     if (!stateKey || storage) return;

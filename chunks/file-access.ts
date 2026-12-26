@@ -7,6 +7,7 @@
 import { useRpc } from "@get-bb/plugin-sdk/app";
 import { literalStrings, sampleUrl, useEnv } from "@iris/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cardUrl } from "../core/media";
 import type { SampleClip } from "../core/players";
 import type { FolderFilesResult, RpcContract } from "../shared/rpc";
 
@@ -52,13 +53,13 @@ export function useFileUrl(src: string | undefined): [FileUrlState, () => void] 
     let live = true;
     setState({ status: "loading" });
     rpc.call("file_url", { threadId: env.threadId, path: src }).then(
-      (r) => live && setState(r.ok ? { status: "ok", url: absolute(r.url), via: r.via, expiresAtMs: r.expiresAtMs } : { status: "error", error: r.error }),
+      (r) => live && setState(r.ok ? { status: "ok", url: cardUrl(absolute(r.url), env.card), via: r.via, expiresAtMs: r.expiresAtMs } : { status: "error", error: r.error }),
       (e: unknown) => live && setState({ status: "error", error: errorText(e) }),
     );
     return () => {
       live = false;
     };
-  }, [src, env.threadId, env.source, rpc, round]);
+  }, [src, env.threadId, env.source, env.card, rpc, round]);
   const renew = useCallback(() => setRound((n) => n + 1), []);
   return [state, renew];
 }

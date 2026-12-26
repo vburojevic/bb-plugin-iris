@@ -21,6 +21,8 @@ export interface IrisEnv {
   threadId: string | null;
   /** The whole block's source, for "view source" and error context. */
   source: string;
+  /** Names the card its pictures are kept for. Outside a message it is new each time the card opens. */
+  card: string;
   streaming: boolean;
   /** The card's markup was read from a file, not written in the reply. */
   fromFile?: boolean;

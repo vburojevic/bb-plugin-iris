@@ -10,9 +10,10 @@ import { LruMap } from "../core/lru";
 export type ImageState = { status: "loading" } | { status: "ok"; url: string } | { status: "error"; error: string; final?: boolean };
 
 /**
- * Shown images by thread and path. Each holds a whole data URL (screenshots run to megabytes), so
- * the least recently used go once there are too many or they add up to too much; a card showing
- * one keeps its own copy, and an image asked for again is simply read again.
+ * Shown images by thread, card and path, so a file saved over between two messages is read again
+ * for the later one. Each holds a whole data URL (screenshots run to megabytes), so the least
+ * recently used go once there are too many or they add up to too much; a card showing one keeps
+ * its own copy, and an image asked for again is simply read again.
  */
 export const IMAGE_CACHE_ENTRIES = 48;
 export const IMAGE_CACHE_BYTES = 48 * 1024 * 1024;
@@ -90,7 +91,7 @@ export function stringLiterals(source: string): string[] {
 const direct = (src: string) => /^https:\/\//.test(src) || src.startsWith("data:image/");
 
 /** What an image source resolves to: at once for URLs, later for files the server reads. */
-export function resolveImage(src: string, threadId: string | null, rpc: Pick<ReturnType<typeof useRpc<RpcContract>>, "call">, source: string): ImageState | Promise<ImageState> {
+export function resolveImage(src: string, threadId: string | null, rpc: Pick<ReturnType<typeof useRpc<RpcContract>>, "call">, source: string, card = ""): ImageState | Promise<ImageState> {
   // A remote image must be written out in the block: a URL built from data (a file, a plugin's
   // feed) would send that data to another server just by rendering.
   if (/^https:\/\//.test(src) && !literalStrings(source).has(src)) return { status: "error", error: "a web image must be written out in full in the block, not built from data" };
@@ -98,7 +99,7 @@ export function resolveImage(src: string, threadId: string | null, rpc: Pick<Ret
   if (/^http:\/\//.test(src)) return { status: "error", error: "only https images load" };
   if (!threadId && DEMO_THREAD) threadId = DEMO_THREAD;
   if (!threadId) return { status: "error", error: "files load only inside a thread" };
-  const key = `${threadId}:${src}`;
+  const key = `${threadId}:${card}:${src}`;
   let p = imageCache.get(key);
   if (!p) {
     const read: Promise<ImageState> = rpc.call("load_image", { threadId, path: src }).then(
@@ -138,7 +139,7 @@ export function useLoadedImage(src: string): ImageState {
 export function useLoadedImages(srcs: string[]): ImageState[] {
   const env = useEnv();
   const rpc = useRpc<RpcContract>();
-  const key = JSON.stringify(srcs);
+  const key = JSON.stringify([env.card, srcs]);
   const [states, setStates] = useState<{ key: string; list: ImageState[] }>(() => ({ key, list: srcs.map((): ImageState => ({ status: "loading" })) }));
   const [attempt, setAttempt] = useState({ key, n: 0 });
   const n = attempt.key === key ? attempt.n : 0;
@@ -150,7 +151,7 @@ export function useLoadedImages(srcs: string[]): ImageState[] {
     // A file image already showing isn't asked for again when the block's source moves on (each
     // streamed frame): the cache may have let it go, and reading megabytes per frame helps no one.
     const held = shown.current.key === key ? shown.current.list : null;
-    const list: (ImageState | Promise<ImageState>)[] = srcs.map((s, k) => (held?.[k]?.status === "ok" && !direct(s) && !/^https?:\/\//.test(s) ? held[k] : resolveImage(s, env.threadId, rpc, env.source ?? "")));
+    const list: (ImageState | Promise<ImageState>)[] = srcs.map((s, k) => (held?.[k]?.status === "ok" && !direct(s) && !/^https?:\/\//.test(s) ? held[k] : resolveImage(s, env.threadId, rpc, env.source ?? "", env.card)));
     const now = list.map((s): ImageState => (s instanceof Promise ? { status: "loading" } : s));
     // Keep the same object when nothing changed, so a remount costs no extra render. While a file is
     // read again (a retry, the block still streaming), it keeps what it showed until the new read lands.

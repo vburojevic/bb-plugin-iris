@@ -2,7 +2,7 @@
 // state, saves that state per card, refreshes live cards, and draws the frame
 // with its toolbar (open in panel, source, copy, reset).
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { isPluginSource, loadPluginData } from "../core/plugin-data";
 import type { Parsed } from "../core/data";
 import { isBbSource } from "../core/bb-data";
@@ -41,6 +41,8 @@ export interface BlockProps {
   bare?: boolean;
   /** The markup was read from a file, not written in the reply. */
   fromFile?: boolean;
+  /** The message's card this one shows again, to show the same pictures. */
+  card?: string;
   /** The file this card follows, so pinning it pins the file. */
   file?: string;
   /** Shown in the toolbar's source view. */
@@ -110,6 +112,8 @@ export function IrisBlock(props: BlockProps) {
 
 const BlockBody = memo(function BlockBody(props: BlockProps) {
   const { source, streaming, threadId, mode, stateKey } = props;
+  const mount = useId();
+  const card = props.card ?? (mode === "fence" && !props.fromFile && stateKey ? stateKey : mount);
   const rpc = useRpc<RpcContract>();
   const palette = usePalette();
   const lastGood = useRef<Program | null>(null);
@@ -271,7 +275,7 @@ const BlockBody = memo(function BlockBody(props: BlockProps) {
   const actions = useActions({ runtime, threadId, submit: props.submit });
   // A click on any image opens it full screen among all of the card's images, those of variants
   // that aren't picked and tabs that aren't open included.
-  const written = useWritten(threadId, source);
+  const written = useWritten(threadId, source, card);
   const { open: viewImage, viewer, drawn } = useImageViewer({
     threadId: mode === "gallery" ? null : threadId,
     here: mode === "picker" ? "This picker" : "This card",
@@ -283,10 +287,10 @@ const BlockBody = memo(function BlockBody(props: BlockProps) {
   const openImage = useCallback((im: Parameters<typeof viewImage>[0], own?: Parameters<typeof viewImage>[1]) => viewImage(written([im])[0], own && written(own)), [viewImage, written]);
   const drawnImage = useCallback((d: Parameters<typeof drawn>[0]) => drawn({ el: d.el, image: () => written([d.image()])[0] }), [drawn, written]);
   const env = useMemo<IrisEnv>(
-    () => ({ runtime, palette, mode, threadId, source, streaming, fromFile: props.fromFile, submit: props.submit, viewImage: openImage, drawnImage, ...actions }),
+    () => ({ runtime, palette, mode, threadId, source, card, streaming, fromFile: props.fromFile, submit: props.submit, viewImage: openImage, drawnImage, ...actions }),
     // runtime.version keeps consumers fresh after state changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [runtime, palette, mode, threadId, source, streaming, props.fromFile, props.submit, actions, openImage, drawnImage, version],
+    [runtime, palette, mode, threadId, source, card, streaming, props.fromFile, props.submit, actions, openImage, drawnImage, version],
   );
 
   // Drag surfaces (dividers, maps, drawing, boards) mark themselves data-iris-drag. Their touches
@@ -311,6 +315,7 @@ const BlockBody = memo(function BlockBody(props: BlockProps) {
     <Toolbar
       source={source}
       language={props.language ?? "iris"}
+      card={card}
       showSource={showSource}
       onToggleSource={() => setShowSource((v) => !v)}
       canReset={program.states.length > 0}
@@ -385,7 +390,7 @@ const ON_PLAYGROUND = typeof location !== "undefined" && PLAYGROUND_URL.startsWi
 /** A pin keeps a thread storage path as $BB_THREAD_STORAGE/..., also when the card names it in full. */
 const sameFile = (pinned: string | undefined, file: string) => !!pinned && (pinned === file || (file.startsWith("/") && pinned.startsWith("$BB_THREAD_STORAGE/") && file.endsWith(pinned.slice("$BB_THREAD_STORAGE".length))));
 
-function Toolbar(p: { source: string; language: string; showSource: boolean; onToggleSource: () => void; canReset: boolean; onReset: () => void; threadId: string | null; streaming: boolean; fromFile?: boolean; file?: string }) {
+function Toolbar(p: { source: string; language: string; card: string; showSource: boolean; onToggleSource: () => void; canReset: boolean; onReset: () => void; threadId: string | null; streaming: boolean; fromFile?: boolean; file?: string }) {
   const panel = experimental_useAppPanel();
   const rpc = useRpc<RpcContract>();
   const navigate = useBbNavigate();
@@ -401,7 +406,7 @@ function Toolbar(p: { source: string; language: string; showSource: boolean; onT
   };
   const open = () => {
     const ok = panel.openTab({ tab: { id: "iris-card", context: { kind: "thread" }, availability: "action" }, // Markup read from a file stays that in the panel: its commands can be copied, not run.
-      params: { source: p.source, language: p.language, ...(p.fromFile ? { fromFile: true } : {}) }, title: titleOf(p.source) });
+      params: { source: p.source, language: p.language, ...(p.fromFile ? { fromFile: true } : { card: p.card }) }, title: titleOf(p.source) });
     if (!ok) toast.error("The side panel isn't available here");
   };
   const copy = async () => {

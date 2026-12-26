@@ -8,6 +8,7 @@
 // every settled message's links are remembered by id, so a screenful of replies costs one read.
 import path from "node:path";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import { cardUrl } from "../core/media";
 import { mediaLinks, pathsInCards, type MediaLink } from "../core/media-links";
 import type { MessageMediaResult, StripItem } from "../shared/rpc";
 import { KeyedQueue, Lru } from "./cache";
@@ -107,7 +108,7 @@ export function createStrip(deps: { bb: BbPluginApi; files: Files; enabled: () =
       try {
         // One lease per root, cached by files.ts, so twelve tiles cost one lease.
         const lease = await files.leaseRoot(where.root);
-        const url = `${lease.baseUrl}/${path.relative(where.root.path, where.target).split(path.sep).map(encodeURIComponent).join("/")}`;
+        const url = cardUrl(`${lease.baseUrl}/${path.relative(where.root.path, where.target).split(path.sep).map(encodeURIComponent).join("/")}`, messageId);
         expiresAtMs = expiresAtMs === null ? lease.expiresAtMs : Math.min(expiresAtMs, lease.expiresAtMs);
         items.push({ path: link.path, kind: link.kind, url });
       } catch {

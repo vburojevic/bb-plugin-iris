@@ -588,8 +588,9 @@ function Cartesian({ props, model, type, width, height, brush }: { props: Record
   );
   const live = kbd != null ? pointText(model, kbd, props.format, props.xFormat) : "";
 
+  // Sharing a grid cell lets a tall readout push the view controls down.
   return (
-    <>
+    <div className="grid grid-cols-1 items-start">
       <svg
         width="100%"
         height={H}
@@ -598,7 +599,7 @@ function Cartesian({ props, model, type, width, height, brush }: { props: Record
         role="img"
         tabIndex={0}
         aria-label={`${type} chart of ${model.series.map((s) => s.label).join(", ")}. Use the arrow keys to read each point.`}
-        style={brush ? { touchAction: "pan-y", cursor: "crosshair" } : undefined}
+        style={{ gridArea: "1 / 1", touchAction: brush ? "pan-y" : undefined, cursor: brush ? "crosshair" : undefined }}
         onPointerMove={onMove}
         data-iris-drag={brush ? "" : undefined}
         onPointerDown={onDown}
@@ -670,12 +671,16 @@ function Cartesian({ props, model, type, width, height, brush }: { props: Record
             );
           return null;
         })}
-        {active != null ? <Readout model={model} index={active} x={pos(active)} W={W} T={T} horizontal={horizontal} format={props.format} xFormat={props.xFormat} /> : null}
       </svg>
+      {active != null ? (
+        <div className="pointer-events-none grid" style={{ gridArea: "1 / 1", containerType: "inline-size" }} aria-hidden>
+          <Readout model={model} index={active} x={pos(active)} W={W} H={H} T={T} horizontal={horizontal} format={props.format} xFormat={props.xFormat} />
+        </div>
+      ) : null}
       <span className="sr-only" aria-live="polite">
         {live}
       </span>
-    </>
+    </div>
   );
 }
 
@@ -696,31 +701,27 @@ export function pointText(model: Model, index: number, format: unknown, xFormat:
   return `${fmt(model.xs[index], xFormat)}${parts.length ? `: ${parts.join(", ")}` : ""}`;
 }
 
-function Readout({ model, index, x, W, T, horizontal, format, xFormat }: { model: Model; index: number; x: number; W: number; T: number; horizontal: boolean; format: unknown; xFormat: unknown }) {
+function Readout({ model, index, x, W, H, T, horizontal, format, xFormat }: { model: Model; index: number; x: number; W: number; H: number; T: number; horizontal: boolean; format: unknown; xFormat: unknown }) {
   const lines = model.series.filter((s) => s.values[index] != null);
-  const title = fmt(model.xs[index], xFormat);
-  const w = Math.max(96, Math.min(220, Math.max(title.length, ...lines.map((s) => s.label.length + fmt(s.values[index], format).length + 3)) * 6.6 + 24));
-  const h = 22 + lines.length * 17;
-  const left = horizontal ? W - w - 4 : x + 12 + w > W ? x - w - 12 : x + 12;
-  const top = horizontal ? Math.max(T, x - h / 2) : T;
+  // In a translation, 100% is the readout's size and 100cqw is the plot width.
+  const left = x > W / 2 ? `${x - 12}px - 100%` : `${x + 12}px`;
+  const transform = horizontal
+    ? `translateY(clamp(0px, ${x - T}px - 50%, ${H - 2 * T}px - 100%))`
+    : `translateX(clamp(4px, ${left}, 100cqw - 100% - 4px))`;
   return (
-    <g pointerEvents="none" className="iris-readout">
-      <rect x={left} y={top} width={w} height={h} rx={8} className="fill-popover stroke-border" />
-      <text x={left + 10} y={top + 16} className="fill-foreground text-[11.5px] font-semibold">
-        {truncate(title, 28)}
-      </text>
-      {lines.map((s, k) => (
-        <g key={s.key}>
-          <rect x={left + 10} y={top + 25 + k * 17} width={8} height={8} rx={2} fill={s.color} />
-          <text x={left + 23} y={top + 33 + k * 17} className="fill-muted-foreground text-[11px]">
-            {truncate(s.label, 18)}
-          </text>
-          <text x={left + w - 10} y={top + 33 + k * 17} textAnchor="end" className="fill-foreground text-[11px] font-medium">
-            {fmt(s.values[index], format)}
-          </text>
-        </g>
+    <div
+      className="iris-readout min-w-0 rounded-lg bg-popover px-2.5 py-1.5 text-[11.5px] leading-snug text-foreground ring-1 ring-border [overflow-wrap:anywhere]"
+      style={{ justifySelf: horizontal ? "end" : "start", marginBlock: T, marginRight: 4, maxWidth: "min(20rem, 85%)", transform }}
+    >
+      <div className="font-semibold tabular-nums">{fmt(model.xs[index], xFormat)}</div>
+      {lines.map((s) => (
+        <div key={s.key} className="grid gap-1.5" style={{ gridTemplateColumns: "auto 1fr fit-content(50%)" }}>
+          <span className="mt-1 size-2 rounded-sm" style={{ background: s.color }} />
+          <span className="text-muted-foreground">{s.label}</span>
+          <span className="pl-2 text-right font-medium tabular-nums">{fmt(s.values[index], format)}</span>
+        </div>
       ))}
-    </g>
+    </div>
   );
 }
 

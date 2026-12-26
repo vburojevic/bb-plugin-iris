@@ -25,6 +25,7 @@ import {
 } from "../core/files";
 import { PROBE_RANGES, collectionStart, fontSignature, hexCode, mapTables, readFont, sfntTables, visibleCodepoint, woff2Directory, woffDirectory, type FontInfo, type TableGetter } from "../core/font";
 import { formatBytes } from "../core/format";
+import { cardUrl } from "../core/media";
 import { readHead } from "../core/read-head";
 import type { RpcContract } from "../shared/rpc";
 import type { ViewProps } from "../ui/render";
@@ -349,13 +350,13 @@ export function AssetGalleryView({ props }: ViewProps) {
       const kind = assetKind(p);
       if (!kind || !kinds.includes(kind)) continue;
       const set = /([^/]+\.(?:appiconset|icon))\//i.exec(p)?.[1];
-      out.push({ path: p, name: p.split("/").pop()!, kind, url: folder.base ? inFolder(folder.base, p) : "", set });
+      out.push({ path: p, name: p.split("/").pop()!, kind, url: folder.base ? cardUrl(inFolder(folder.base, p), env.card) : "", set });
       if (out.length >= limit) break;
     }
     return out;
     // kinds is derived from props; its join keeps the memo stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folder, sample, palette, kinds.join(","), limit]);
+  }, [folder, sample, palette, kinds.join(","), limit, env.card]);
 
   // Contents.json labels for icon sets, sizes by HEAD, SVG sizes from their text.
   const base = folder.status === "ok" ? folder.base : null;

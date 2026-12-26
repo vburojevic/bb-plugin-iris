@@ -49,4 +49,12 @@ describe("file images", () => {
     await resolveImage("$BB_THREAD_STORAGE/c.png", "thr_retry3", rpc, "");
     expect(rpc.calls).toBe(1);
   });
+  it("reads a file saved over since an earlier message for the new one, and the earlier one keeps its picture", async () => {
+    const rpc = fakeRpc([{ ok: true, dataUrl: "data:image/png;base64,OLD0" }, { ok: true, dataUrl: "data:image/png;base64,NEW0" }]);
+    const shown = (card: string) => resolveImage("$BB_THREAD_STORAGE/window.png", "thr_retry5", rpc, "", card);
+    expect(await shown("msg_1#iris#0")).toEqual({ status: "ok", url: "data:image/png;base64,OLD0" });
+    expect(await shown("msg_2#iris#0")).toEqual({ status: "ok", url: "data:image/png;base64,NEW0" });
+    expect(await shown("msg_1#iris#0")).toEqual({ status: "ok", url: "data:image/png;base64,OLD0" });
+    expect(rpc.calls).toBe(2);
+  });
 });

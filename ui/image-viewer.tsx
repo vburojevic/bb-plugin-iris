@@ -21,6 +21,8 @@ export interface ViewerImage extends CardImage {
   /** The thread and block it was written in, which decide how its source is read. */
   threadId?: string | null;
   source?: string;
+  /** The card it is in, so it opens as that card shows it. */
+  card?: string;
 }
 
 /** An image on screen: read when the viewer opens, so it is always the latest. */
@@ -134,7 +136,7 @@ type Rpc = Pick<ReturnType<typeof useRpc<RpcContract>>, "call">;
 function read(im: ViewerImage, rpc: Rpc): ImageState | Promise<ImageState> {
   if (im.url) return { status: "ok", url: im.url };
   if (im.load) return im.load();
-  return resolveImage(im.src, im.threadId ?? null, rpc, im.source ?? "");
+  return resolveImage(im.src, im.threadId ?? null, rpc, im.source ?? "", im.card);
 }
 
 function useRead(im: ViewerImage | null, rpc: Rpc): ImageState {
@@ -540,6 +542,6 @@ function FilmTile({ im, on, label, onClick, rpc }: { im: ViewerImage; on: boolea
 }
 
 /** A card's images as the viewer reads them: each keeps the thread and block it was written in. */
-export function useWritten(threadId: string | null, source: string): (list: readonly ViewerImage[]) => ViewerImage[] {
-  return useMemo(() => (list) => list.map((im) => ({ ...im, threadId, source })), [threadId, source]);
+export function useWritten(threadId: string | null, source: string, card: string): (list: readonly ViewerImage[]) => ViewerImage[] {
+  return useMemo(() => (list) => list.map((im) => ({ ...im, threadId, source, card })), [threadId, source, card]);
 }

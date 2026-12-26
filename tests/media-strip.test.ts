@@ -157,8 +157,14 @@ describe("the server read", () => {
     const { strip } = setup({ text: `Shots: shots/a.png, ${storage}/b.png and /etc/secret.png` });
     const r = await strip.messageMedia("thr_a", "msg_1", 0);
     expect(r.ok && r.items.map((i) => i.path)).toEqual(["shots/a.png", `${storage}/b.png`]);
-    expect(r.ok && r.items[0].url).toMatch(/^http:\/\/preview\/.+\/shots\/a\.png$/);
+    expect(r.ok && r.items[0].url).toMatch(/^http:\/\/preview\/.+\/shots\/a\.png\?card=msg_1$/);
     expect(r.ok && r.settled).toBe(true);
+  });
+
+  it("gives each reply its own URL for one file, so a browser draws the file as it is now", async () => {
+    const { strip } = setup({ text: "", rows: ["msg_1", "msg_2"].map((id) => ({ id, role: "assistant" as const, text: "shots/a.png" })) });
+    const [first, second] = [await strip.messageMedia("thr_a", "msg_1", 0), await strip.messageMedia("thr_a", "msg_2", 1)];
+    expect(first.ok && second.ok && first.items[0].url !== second.items[0].url).toBe(true);
   });
 
   it("reads a settled reply's text once", async () => {

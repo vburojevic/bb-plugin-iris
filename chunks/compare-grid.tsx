@@ -32,6 +32,7 @@ import {
 } from "../core/compare";
 import { isPendingValue } from "../core/evaluate";
 import { diffPixels, diffSize } from "../core/evidence";
+import { cardUrl } from "../core/media";
 import type { RpcContract } from "../shared/rpc";
 import type { ViewProps } from "../ui/render";
 import { absolute, errorText, inFolder, probe, useFolder, type FolderState } from "./file-access";
@@ -75,22 +76,22 @@ interface JobResult {
 const urlCache = new Map<string, { at: number; until: number; url: Promise<string> }>();
 
 /** A URL for a source: https and data: as they are, paths through a bb preview lease. */
-function resolveSide(side: Side, threadId: string | null, rpc: Rpc, source: string): Promise<string> {
-  if (side.url) return Promise.resolve(side.url);
+function resolveSide(side: Side, threadId: string | null, rpc: Rpc, source: string, card: string): Promise<string> {
+  if (side.url) return Promise.resolve(cardUrl(side.url, card));
   const src = side.path;
   // As for Compare: a web image loads only when the block writes its URL out, never one built from data.
   if (/^https:\/\//.test(src) && !literalStrings(source).has(src)) return Promise.reject(new Error("a web image must be written out in full in the block, not built from data"));
   if (/^https:\/\//.test(src) || /^(data:image\/|blob:)/.test(src)) return Promise.resolve(src);
   if (/^http:\/\//.test(src)) return Promise.reject(new Error("only https images load"));
   if (!threadId) return Promise.reject(new Error("files load only inside a thread"));
-  const key = `${threadId}\0${src}`;
+  const key = `${threadId}\0${card}\0${src}`;
   const hit = urlCache.get(key);
   if (hit && Date.now() < hit.until - 5_000) return hit.url;
   const url = rpc.call("file_url", { threadId, path: src }).then((r) => {
     if (!r.ok) throw new Error(r.error);
     const entry = urlCache.get(key);
     if (entry && r.expiresAtMs) entry.until = r.expiresAtMs;
-    return absolute(r.url);
+    return cardUrl(absolute(r.url), card);
   });
   urlCache.set(key, { at: Date.now(), until: Infinity, url });
   url.catch(() => urlCache.delete(key));
@@ -129,11 +130,11 @@ function thumbOf(im: HTMLImageElement): string {
 const NOT_FOUND = /not found|no such file|ENOENT/i;
 
 /** One side's image, or why it isn't there: "gone" when the file doesn't exist. */
-async function loadSide(side: Side | null, threadId: string | null, rpc: Rpc, source: string): Promise<{ im: HTMLImageElement; url: string } | { gone: true } | { error: string } | null> {
+async function loadSide(side: Side | null, threadId: string | null, rpc: Rpc, source: string, card: string): Promise<{ im: HTMLImageElement; url: string } | { gone: true } | { error: string } | null> {
   if (!side) return null;
   let url: string;
   try {
-    url = await resolveSide(side, threadId, rpc, source);
+    url = await resolveSide(side, threadId, rpc, source, card);
   } catch (e) {
     return NOT_FOUND.test(errorText(e)) ? { gone: true } : { error: errorText(e) };
   }
@@ -150,8 +151,8 @@ async function loadSide(side: Side | null, threadId: string | null, rpc: Rpc, so
 }
 
 /** Diffs a pair the way Compare does (same size rule, same threshold) and keeps only what the tile needs. */
-async function runPair(pair: Pair, threshold: number, color: string, threadId: string | null, rpc: Rpc, source: string): Promise<JobResult> {
-  const [a, b] = await Promise.all([loadSide(pair.ref, threadId, rpc, source), loadSide(pair.cand, threadId, rpc, source)]);
+async function runPair(pair: Pair, threshold: number, color: string, threadId: string | null, rpc: Rpc, source: string, card: string): Promise<JobResult> {
+  const [a, b] = await Promise.all([loadSide(pair.ref, threadId, rpc, source, card), loadSide(pair.cand, threadId, rpc, source, card)]);
   const failed = [a, b].find((x) => x && "error" in x) as { error: string } | undefined;
   if (failed) throw new Error(failed.error);
   const ia = a && "im" in a ? a : null;
@@ -254,7 +255,7 @@ function usePairJobs(pairs: Pair[], threshold: number, color: string) {
         const p = next();
         if (!p) return;
         running.add(p.key);
-        runPair(p, threshold, color, env.threadId, rpc, env.source ?? "")
+        runPair(p, threshold, color, env.threadId, rpc, env.source ?? "", env.card)
           .catch((e: unknown): JobResult => ({ error: errorText(e) }))
           .then((r) => {
             running.delete(p.key);
@@ -273,7 +274,7 @@ function usePairJobs(pairs: Pair[], threshold: number, color: string) {
       cancelAnimationFrame(flush);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, threshold, color, env.threadId, rpc, env.source]);
+  }, [key, threshold, color, env.threadId, rpc, env.source, env.card]);
   const see = useCallback((k: string, on: boolean) => {
     if (on) visible.current.add(k);
     else visible.current.delete(k);
